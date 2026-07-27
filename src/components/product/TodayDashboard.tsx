@@ -8,6 +8,7 @@ import {
   serviceById,
   staffById,
 } from '@/content/demo';
+import { ACCENTS, accentVars } from '@/lib/accents';
 import { faNumber, faTomanShort, toFa } from '@/lib/fa';
 import { StatusChip } from './StatusChip';
 
@@ -19,11 +20,36 @@ import { StatusChip } from './StatusChip';
  * carries the same information for assistive technology.
  */
 
+/* One accent per tile, assigned by what the number *is*: green for money in,
+   plum for the calendar (the same hue the calendar panel uses everywhere else),
+   teal for new customers, amber for money still owed. Four figures that used to
+   share one pink icon now read as four different kinds of thing at a glance.
+   The label above each value says which is which, so nothing rests on hue. */
 const TILES = [
-  { label: 'درآمد امروز', value: faTomanShort(TODAY_SUMMARY.revenue), icon: 'money' as const },
-  { label: 'نوبت امروز', value: `${toFa(TODAY_SUMMARY.appointments)} نوبت`, icon: 'calendar' as const },
-  { label: 'مشتری جدید', value: `${toFa(TODAY_SUMMARY.newCustomers)} نفر`, icon: 'user-check' as const },
-  { label: 'مانده بدهی', value: faTomanShort(TODAY_SUMMARY.unpaid), icon: 'receipt' as const },
+  {
+    label: 'درآمد امروز',
+    value: faTomanShort(TODAY_SUMMARY.revenue),
+    icon: 'money' as const,
+    accent: 'green' as const,
+  },
+  {
+    label: 'نوبت امروز',
+    value: `${toFa(TODAY_SUMMARY.appointments)} نوبت`,
+    icon: 'calendar' as const,
+    accent: 'plum' as const,
+  },
+  {
+    label: 'مشتری جدید',
+    value: `${toFa(TODAY_SUMMARY.newCustomers)} نفر`,
+    icon: 'user-check' as const,
+    accent: 'teal' as const,
+  },
+  {
+    label: 'مانده بدهی',
+    value: faTomanShort(TODAY_SUMMARY.unpaid),
+    icon: 'receipt' as const,
+    accent: 'amber' as const,
+  },
 ];
 
 /* Tuesday's rows, i.e. the day the tiles above describe. */
@@ -51,13 +77,24 @@ export function TodayDashboard({ className }: { className?: string }) {
         {TILES.map((tile) => (
           <li
             key={tile.label}
-            className="rounded-lg border border-border bg-surface-muted/60 p-2.5"
+            style={accentVars(tile.accent)}
+            className="relative overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--accent-border)_60%,var(--color-border))] p-2.5"
+            /* A 5% wash of the tile's accent instead of flat muted grey. The
+               value on top is `text-heading`, ≥16:1 on all four. */
           >
-            <span className="flex items-center gap-1.5 text-[0.6875rem] text-text-muted">
-              <Icon name={tile.icon} size={13} className="text-primary" />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage:
+                  'linear-gradient(155deg, color-mix(in srgb, var(--accent-fg) 8%, var(--color-surface)) 0%, color-mix(in srgb, var(--accent-fg) 3%, var(--color-surface)) 100%)',
+              }}
+            />
+            <span className="relative flex items-center gap-1.5 text-[0.6875rem] text-text-muted">
+              <Icon name={tile.icon} size={13} className="text-[var(--accent-fg)]" />
               {tile.label}
             </span>
-            <p className="num mt-1 text-[0.8125rem] font-bold text-heading">{tile.value}</p>
+            <p className="num relative mt-1 text-[0.8125rem] font-bold text-heading">{tile.value}</p>
           </li>
         ))}
       </ul>
@@ -72,18 +109,25 @@ export function TodayDashboard({ className }: { className?: string }) {
             {TODAY_ROWS.map((row) => {
               const service = serviceById(row.serviceId);
               const staff = staffById(row.staffId);
+              const staffColor = ACCENTS[staff?.accent ?? 'rose'].fg;
               return (
                 <li
                   key={row.id}
                   className="flex items-center gap-2.5 border-b border-border px-3 py-2 last:border-0"
                 >
-                  <span className="num w-10 shrink-0 text-[0.75rem] font-bold text-primary-action">
+                  {/* The time takes the stylist's hue, matching the bar beside
+                      it, so a row is one colour rather than pink-then-something
+                      -else. All three staff colours clear 4.5:1 on white. */}
+                  <span
+                    className="num w-10 shrink-0 text-[0.75rem] font-bold"
+                    style={{ color: staffColor }}
+                  >
                     {toFa(row.start)}
                   </span>
                   <span
                     aria-hidden="true"
                     className="h-7 w-0.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: staff?.accent }}
+                    style={{ backgroundColor: staffColor }}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.75rem] font-semibold text-heading">
@@ -102,26 +146,40 @@ export function TodayDashboard({ className }: { className?: string }) {
           </ul>
         </div>
 
-        {/* Six-day revenue trend */}
+        {/* Six-day revenue trend.
+
+            One measure over time is a *sequential* series, so it stays in a
+            single hue and gets its variation from lightness — a bar per day in
+            a different colour would imply the days differ in kind. Each bar is
+            a vertical rose ramp (deep at the baseline, light at the cap) with
+            the peak day filled solid, which is the only bar that needs to stand
+            out and is labelled by its weekday letter underneath. */}
         <div className="rounded-lg border border-border p-3">
           <p className="text-[0.75rem] font-bold text-heading">درآمد این هفته</p>
           <p className="num mt-0.5 text-[0.6875rem] text-text-muted">
             جمع {faNumber(REVENUE_TREND.reduce((sum, d) => sum + d.amount, 0) / 1_000_000)} میلیون
             تومان
           </p>
-          <div className="mt-3 flex h-20 items-end justify-between gap-1.5">
+          <div className="mt-3 flex h-20 items-end justify-between gap-1.5 border-b border-primary-border/50 pb-px">
             {REVENUE_TREND.map((day) => {
               const isPeak = day.amount === MAX_TREND;
               return (
                 <span key={day.day} className="flex h-full flex-1 flex-col justify-end gap-1">
                   <span
-                    className={cn(
-                      'block w-full rounded-t-[3px]',
-                      isPeak ? 'bg-primary-action' : 'bg-primary/35',
-                    )}
-                    style={{ height: `${Math.round((day.amount / MAX_TREND) * 100)}%` }}
+                    className="block w-full rounded-t-[3px]"
+                    style={{
+                      height: `${Math.round((day.amount / MAX_TREND) * 100)}%`,
+                      backgroundImage: isPeak
+                        ? 'linear-gradient(to top, var(--color-primary-active), var(--color-primary-action) 65%, var(--color-primary))'
+                        : 'linear-gradient(to top, color-mix(in srgb, var(--color-primary) 52%, transparent), color-mix(in srgb, var(--color-primary) 26%, transparent))',
+                    }}
                   />
-                  <span className="block text-center text-[0.625rem] text-text-muted">
+                  <span
+                    className={cn(
+                      'block text-center text-[0.625rem]',
+                      isPeak ? 'font-bold text-primary-action' : 'text-text-muted',
+                    )}
+                  >
                     {day.initial}
                   </span>
                 </span>

@@ -99,6 +99,7 @@ export function LifecycleSection() {
       <div className="shell">
         <SectionHeading
           eyebrow="مسیر یک نوبت"
+          accent="plum"
           title="از لحظه‌ای که مشتری لینک را باز می‌کند تا وقتی سهم‌ها حساب می‌شود"
           description="در گیلاس این پنج مرحله به هم وصل‌اند. لازم نیست چیزی را دوباره جایی وارد کنید — یک نوبت، یک بار ثبت می‌شود و خودش تا گزارش مالی جلو می‌رود."
         />
@@ -108,9 +109,21 @@ export function LifecycleSection() {
           className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center"
         >
           {/* ------------------------- Stage / fallback ------------------------ */}
+          {/* The stage box takes the active stage's hue: its border, its
+              backdrop and its caption all shift as you walk the five steps, so
+              the frame agrees with whatever card is facing you. Every value is
+              a low-percentage mix, and the text on top stays on the near-white
+              end of it (heading is ≥16:1 on all five). */}
           <div
             data-reveal
-            className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-surface to-primary-subtle sm:aspect-[16/11] lg:aspect-[4/3]"
+            className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border transition-[background-image,border-color] duration-500 sm:aspect-[16/11] lg:aspect-[4/3]"
+            style={{
+              borderColor: `color-mix(in srgb, ${stage.color} 26%, var(--color-border))`,
+              backgroundImage: [
+                `radial-gradient(70% 55% at 50% 108%, color-mix(in srgb, ${stage.color} 11%, transparent) 0%, transparent 72%)`,
+                `linear-gradient(to bottom, var(--color-surface) 0%, color-mix(in srgb, ${stage.color} 4%, var(--color-surface)) 100%)`,
+              ].join(', '),
+            }}
           >
             {/* Fallback diagram. Sits underneath the canvas: it is what a
                 non-WebGL or reduced-motion visitor sees, and it also fills the
@@ -123,7 +136,11 @@ export function LifecycleSection() {
               </div>
             ) : null}
 
-            <p className="absolute inset-x-3 bottom-3 text-center text-[0.6875rem] text-text-muted">
+            {/* `text-text` rather than `text-text-muted`: the tinted backdrop
+                behind this line moves with the active stage, and the darker ink
+                keeps it at ≥6.9:1 on all five instead of hovering at the 4.5
+                threshold on the rose one. */}
+            <p className="absolute inset-x-3 bottom-3 text-center text-[0.6875rem] text-text">
               {shouldLoad3D
                 ? 'کارت‌ها را بکشید یا روی مرحله‌ها بزنید'
                 : 'برای دیدن هر مرحله، روی آن بزنید'}
@@ -161,15 +178,24 @@ export function LifecycleSection() {
                        background as well as colour. */
                     className={cn(
                       'flex min-h-14 items-center gap-3 rounded-xl border px-3.5 text-start transition-colors duration-200',
-                      selected ? 'shadow-[var(--shadow-e1)]' : 'border-transparent hover:bg-surface',
+                      selected
+                        ? 'shadow-accent'
+                        : 'border-transparent hover:bg-[var(--hover-tint)]',
                     )}
+                    /* Unselected rows still declare their accent so the hover
+                       tint is the stage's own hue rather than a neutral grey —
+                       a 4% mix, well under anything that could be mistaken for
+                       the selected state (8% plus a border and a filled badge). */
                     style={
                       selected
                         ? {
+                            '--accent-fg': item.color,
                             borderColor: `color-mix(in srgb, ${item.color} 38%, transparent)`,
                             backgroundColor: `color-mix(in srgb, ${item.color} 8%, var(--color-surface))`,
-                          }
-                        : undefined
+                          } as React.CSSProperties
+                        : ({
+                            '--hover-tint': `color-mix(in srgb, ${item.color} 4%, var(--color-surface))`,
+                          } as React.CSSProperties)
                     }
                   >
                     <span
@@ -215,8 +241,16 @@ export function LifecycleSection() {
               id="lifecycle-panel"
               aria-labelledby={`lifecycle-tab-${stage.id}`}
               aria-live="polite"
-              className="card border-s-4 p-4"
-              style={{ borderInlineStartColor: stage.color }}
+              className="card border-s-4 p-4 transition-[background-image,border-color] duration-300"
+              style={{
+                /* Shorthand first: React writes these in insertion order, so a
+                   `borderColor` placed after the longhand would wipe it out. */
+                borderColor: `color-mix(in srgb, ${stage.color} 24%, var(--color-border))`,
+                borderInlineStartColor: stage.color,
+                /* The document is RTL, so `to left` runs from the inline-start
+                   (coloured) edge inward — the tint sits under the spine. */
+                backgroundImage: `linear-gradient(to left, color-mix(in srgb, ${stage.color} 7%, var(--color-surface)) 0%, var(--color-surface) 60%)`,
+              }}
             >
               <p className="text-[0.9375rem] leading-loose text-text">{stage.body}</p>
             </div>

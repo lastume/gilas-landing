@@ -94,11 +94,13 @@
   --radius-3xl: 32px;
 
   /* Elevation — rose-tinted so shadows read as part of the brand, not as grey
-     smudges on a warm background. */
-  --shadow-e1: 0 1px 2px rgba(31, 24, 27, 0.04), 0 1px 3px rgba(31, 24, 27, 0.03);
-  --shadow-e2: 0 2px 4px rgba(31, 24, 27, 0.04), 0 4px 10px rgba(31, 24, 27, 0.04);
-  --shadow-e3: 0 4px 8px rgba(31, 24, 27, 0.04), 0 12px 24px rgba(31, 24, 27, 0.06);
-  --shadow-e4: 0 8px 16px rgba(31, 24, 27, 0.05), 0 24px 48px rgba(31, 24, 27, 0.08);
+     smudges on a warm background. The base scale keeps a little of the brand
+     hue in it (36,20,26 is the heading colour pushed toward magenta), which is
+     what stops stacked cards from looking like grey paper cut-outs. */
+  --shadow-e1: 0 1px 2px rgba(36, 20, 26, 0.04), 0 1px 3px rgba(36, 20, 26, 0.03);
+  --shadow-e2: 0 2px 4px rgba(36, 20, 26, 0.04), 0 4px 10px rgba(36, 20, 26, 0.05);
+  --shadow-e3: 0 4px 8px rgba(36, 20, 26, 0.04), 0 12px 24px rgba(36, 20, 26, 0.07);
+  --shadow-e4: 0 8px 16px rgba(36, 20, 26, 0.05), 0 24px 48px rgba(36, 20, 26, 0.09);
   --shadow-brand: 0 6px 16px rgba(200, 44, 89, 0.18), 0 2px 4px rgba(200, 44, 89, 0.12);
 
   /* Motion — 200–300ms, `power1.out`-equivalent easing */
@@ -268,6 +270,105 @@
   /* Hairline used inside product mockups where a full card would be too heavy. */
   .hairline {
     border-color: color-mix(in srgb, var(--color-border) 80%, transparent);
+  }
+
+  /* ------------------------------------------------------------------------
+     Accent-driven primitives.
+
+     Each of these reads `--accent-fg` / `--accent-soft` / `--accent-border`
+     off the element itself (written by `accentVars()` in `lib/accents.ts`) and
+     falls back to the brand rose when no accent is declared — so every one of
+     them is safe on any element and the un-accented default is unchanged.
+
+     They are declared as real properties in a component class rather than as
+     `@theme` tokens on purpose: a `var()` written *inside* a custom property is
+     substituted where that property is declared, so a token sitting in `:root`
+     would freeze on the rose fallback and never pick up an element's accent.
+     ------------------------------------------------------------------------ */
+
+  /* Icon / badge tile. A two-stop wash instead of a flat fill, which reads
+     richer at 28–44px without raising saturation. The darkest stop is the
+     accent's own soft tint, so the accent stays ≥4.58:1 as text or as a stroked
+     icon on top — exactly the ratio the flat tint already shipped with. */
+  .tile-accent {
+    background-image: linear-gradient(
+      155deg,
+      var(--accent-soft, var(--color-primary-soft)) 0%,
+      color-mix(
+          in srgb,
+          var(--accent-soft, var(--color-primary-soft)) 55%,
+          var(--color-surface)
+        )
+        100%
+    );
+  }
+
+  /* Same wash, but only on hover — for controls whose resting state has to stay
+     quiet (tabs, filter chips). The gradient is repeated rather than shared via
+     a custom property for the reason given above: a `var()` inside a custom
+     property would resolve against `:root`, not against the element. */
+  .tile-accent-hover:hover {
+    background-image: linear-gradient(
+      155deg,
+      var(--accent-soft, var(--color-primary-soft)) 0%,
+      color-mix(
+          in srgb,
+          var(--accent-soft, var(--color-primary-soft)) 55%,
+          var(--color-surface)
+        )
+        100%
+    );
+  }
+
+  /* Hairline that fades out at both ends in the element's accent hue. Used as a
+     top edge on cards, under section headings, and as the divider above grouped
+     lists.
+
+     The mid-stop is the accent itself at 42%, not the `border` step: at 1px,
+     already faded at both ends, the border step is invisible against a white
+     card — it has to be strong at the centre to read at all as a line. 42% of
+     any accent over white lands between the soft and border steps, so it is
+     still lighter than the existing `--color-border-strong`. */
+  .rule-accent {
+    background-image: linear-gradient(
+      to left,
+      transparent,
+      color-mix(in srgb, var(--accent-fg, var(--color-primary)) 42%, transparent),
+      transparent
+    );
+  }
+
+  /* Resting elevation in the element's own hue — a coloured lift rather than a
+     grey smudge. Deliberately weak; it is a tint on the shadow, not a glow. */
+  .shadow-accent {
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--accent-fg, var(--color-primary)) 10%, transparent),
+      0 6px 16px color-mix(in srgb, var(--accent-fg, var(--color-primary)) 12%, transparent);
+  }
+
+  /* The filled-control version: matches `--shadow-brand`'s weight, but in
+     whichever hue the control carries. */
+  .shadow-accent-strong {
+    box-shadow:
+      0 2px 4px color-mix(in srgb, var(--accent-fg, var(--color-primary)) 14%, transparent),
+      0 6px 16px color-mix(in srgb, var(--accent-fg, var(--color-primary)) 22%, transparent);
+  }
+
+  /* Hover state for accented cards: the border and the lift both move to the
+     card's own accent, so a grid of six features lights up in six hues instead
+     of six identical rose outlines. */
+  .lift-accent {
+    transition:
+      box-shadow 300ms var(--ease-out-soft),
+      border-color 300ms var(--ease-out-soft),
+      transform 300ms var(--ease-out-soft);
+  }
+
+  .lift-accent:hover {
+    border-color: var(--accent-border, var(--color-primary-border));
+    box-shadow:
+      0 2px 4px color-mix(in srgb, var(--accent-fg, var(--color-primary)) 10%, transparent),
+      0 14px 30px color-mix(in srgb, var(--accent-fg, var(--color-primary)) 18%, transparent);
   }
 }
 

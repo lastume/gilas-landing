@@ -1,7 +1,7 @@
 'use client';
 
 import { ButtonLink } from '@/components/ui/Button';
-import { Eyebrow, SampleDataBadge } from '@/components/ui/Section';
+import { Eyebrow, IconTile, SampleDataBadge } from '@/components/ui/Section';
 import { Icon } from '@/components/ui/Icon';
 import { AppFrame } from '@/components/product/AppFrame';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/product/FloatingCards';
 import { TodayDashboard } from '@/components/product/TodayDashboard';
 import { HERO, ROUTES, VALUE_PROPS } from '@/content/site';
-import { ACCENTS } from '@/lib/accents';
+import { accentVars } from '@/lib/accents';
 import { usePointerTilt } from '@/lib/hooks/usePointerTilt';
 
 /**
@@ -40,6 +40,11 @@ export function HeroSection() {
             reading as a single flat pink wash. Kept under 8% so it never
             competes with the headline. */}
         <div className="absolute top-52 -end-28 size-[24rem] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-accent-teal)_8%,transparent)_0%,transparent_70%)]" />
+        {/* Plum low and to the inline-end, under the value strip. Three washes
+            at 6–9% read as one softly-lit field rather than three blobs; the
+            gradient-to-background below flattens whatever is left. */}
+        <div className="absolute bottom-8 -end-16 size-[30rem] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-accent-plum)_7%,transparent)_0%,transparent_70%)]" />
+        <div className="absolute bottom-24 -start-32 size-[22rem] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-accent-amber)_6%,transparent)_0%,transparent_70%)]" />
         <div className="absolute inset-x-0 top-0 h-full bg-[linear-gradient(to_bottom,transparent,var(--color-background)_85%)]" />
       </div>
 
@@ -56,17 +61,28 @@ export function HeroSection() {
             {HERO.titleLead}{' '}
             <span className="relative whitespace-nowrap text-primary-action">
               {HERO.titleAccent}
-              {/* Hand-drawn underline keeps the accent from needing a heavy fill. */}
+              {/* Hand-drawn underline keeps the accent from needing a heavy fill.
+                  The stroke runs rose → plum → teal, which is the same order the
+                  three setup steps and the section eyebrows walk through — the
+                  page's supporting hues introduced in the first thing you read,
+                  at a size where none of them can shout. */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 300 12"
                 preserveAspectRatio="none"
-                className="absolute inset-x-0 -bottom-1 h-2.5 w-full text-primary-border"
+                className="absolute inset-x-0 -bottom-1 h-2.5 w-full"
               >
+                <defs>
+                  <linearGradient id="gilas-underline" x1="1" y1="0" x2="0" y2="0">
+                    <stop offset="0%" stopColor="var(--color-accent-rose-border)" />
+                    <stop offset="52%" stopColor="var(--color-accent-plum-border)" />
+                    <stop offset="100%" stopColor="var(--color-accent-teal-border)" />
+                  </linearGradient>
+                </defs>
                 <path
                   d="M2 8.5C58 3.2 128 2.2 298 5.6"
                   fill="none"
-                  stroke="currentColor"
+                  stroke="url(#gilas-underline)"
                   strokeWidth="4"
                   strokeLinecap="round"
                 />
@@ -177,24 +193,29 @@ export function HeroSection() {
             customers or partners, so this slot carries product facts instead. */}
         <ul className="mt-14 grid gap-3 sm:mt-16 sm:grid-cols-2 lg:grid-cols-4">
           {VALUE_PROPS.map((prop, index) => (
+            /* Each value prop carries a different supporting accent, so the
+               strip reads as four distinct facts rather than one repeated
+               motif. All four clear 4.5:1 on their own tint. The accent now
+               reaches past the icon into the card's own border and its hover
+               lift, which is what makes the row read as four colours rather
+               than four grey boxes with a coloured square in each. */
             <li
               key={prop.id}
               data-reveal
-              style={{ '--reveal-delay': `${index * 70}ms` } as React.CSSProperties}
-              className="flex items-start gap-3 rounded-xl border border-border bg-surface/70 p-4"
+              style={{
+                ...accentVars(prop.accent),
+                '--reveal-delay': `${index * 70}ms`,
+              } as React.CSSProperties}
+              className="lift-accent relative flex items-start gap-3 overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--accent-border)_55%,var(--color-border))] bg-surface/70 p-4"
             >
-              {/* Each value prop carries a different supporting accent, so the
-                  strip reads as four distinct facts rather than one repeated
-                  motif. All four clear 4.5:1 on their own tint. */}
               <span
-                className="grid size-9 shrink-0 place-items-center rounded-lg"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10"
                 style={{
-                  color: ACCENTS[prop.accent].fg,
-                  backgroundColor: ACCENTS[prop.accent].soft,
+                  backgroundImage: `linear-gradient(200deg, color-mix(in srgb, var(--accent-fg) 6%, transparent) 0%, transparent 55%)`,
                 }}
-              >
-                <Icon name={prop.icon} size={18} />
-              </span>
+              />
+              <IconTile name={prop.icon} accent={prop.accent} size={18} box="size-9" />
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-heading">{prop.title}</span>
                 <span className="mt-0.5 block text-[0.8125rem] leading-relaxed text-text-muted">

@@ -1,6 +1,7 @@
 import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import { EXPENSES_TOTAL, PAYMENT_SPLIT, REVENUE_TREND, STAFF_PAYOUTS, staffById } from '@/content/demo';
+import { ACCENTS, accentVars, type AccentName } from '@/lib/accents';
 import { faNumber, faPercent, faToman, toFa } from '@/lib/fa';
 
 /**
@@ -34,11 +35,17 @@ export function RevenueReport() {
         </span>
       </div>
 
-      {/* Net-income waterfall */}
+      {/* Net-income waterfall.
+
+          Three colours for four tiles, because there are only three *roles*
+          here: what came in (teal), what goes back out (amber, shared by both
+          deductions so they read as the same kind of line), and what is left
+          (rose, the brand hue, on the one figure the page wants read first).
+          Giving each tile its own hue would imply four unrelated categories. */}
       <ul className="grid gap-2 sm:grid-cols-4">
-        <Metric label="درآمد کل" value={faToman(GROSS)} tone="neutral" />
-        <Metric label="سهم پرسنل" value={`− ${faToman(STAFF_SHARE)}`} tone="minus" />
-        <Metric label="هزینه‌های سالن" value={`− ${faToman(EXPENSES_TOTAL)}`} tone="minus" />
+        <Metric label="درآمد کل" value={faToman(GROSS)} tone="in" />
+        <Metric label="سهم پرسنل" value={`− ${faToman(STAFF_SHARE)}`} tone="out" />
+        <Metric label="هزینه‌های سالن" value={`− ${faToman(EXPENSES_TOTAL)}`} tone="out" />
         <Metric label="درآمد خالص سالن" value={faToman(NET)} tone="net" />
       </ul>
 
@@ -64,13 +71,22 @@ export function RevenueReport() {
                       {faToman(row.amount)} · {faPercent(share)}
                     </span>
                   </div>
+                  {/* Track tinted with the row's own hue at 8% instead of flat
+                      grey, so an empty track still belongs to its bar. The fill
+                      carries a slight ramp toward the end for depth. */}
                   <div
                     aria-hidden="true"
-                    className="mt-1 h-2 overflow-hidden rounded-full bg-surface-muted"
+                    className="mt-1 h-2 overflow-hidden rounded-full"
+                    style={{
+                      backgroundColor: `color-mix(in srgb, ${row.color} 9%, var(--color-surface-muted))`,
+                    }}
                   >
                     <span
                       className="block h-full rounded-full"
-                      style={{ width: `${share}%`, backgroundColor: row.color }}
+                      style={{
+                        width: `${share}%`,
+                        backgroundImage: `linear-gradient(to left, ${row.color}, color-mix(in srgb, ${row.color} 78%, white))`,
+                      }}
                     />
                   </div>
                 </li>
@@ -83,23 +99,33 @@ export function RevenueReport() {
           </p>
         </div>
 
-        {/* Daily trend */}
+        {/* Daily trend. Same reasoning as the hero's version: one measure over
+            time stays on one hue and varies by lightness, with the peak day
+            filled solid. Values are printed above every bar, so the ramp is
+            decoration rather than the encoding. */}
         <div className="rounded-lg border border-border p-3">
           <p className="text-[0.75rem] font-bold text-heading">روند درآمد روزانه</p>
-          <div className="mt-3 flex h-28 items-end justify-between gap-2">
+          <div className="mt-3 flex h-28 items-end justify-between gap-2 border-b border-primary-border/50 pb-px">
             {REVENUE_TREND.map((day) => {
               const isPeak = day.amount === MAX_TREND;
               return (
                 <span key={day.day} className="flex h-full flex-1 flex-col justify-end gap-1.5">
-                  <span className="num text-center text-[0.5625rem] font-semibold text-text-muted">
+                  <span
+                    className={cn(
+                      'num text-center text-[0.5625rem] font-semibold',
+                      isPeak ? 'text-primary-action' : 'text-text-muted',
+                    )}
+                  >
                     {faNumber(Math.round(day.amount / 100_000) / 10)}
                   </span>
                   <span
-                    className={cn(
-                      'block w-full rounded-t-[4px]',
-                      isPeak ? 'bg-primary-action' : 'bg-primary/30',
-                    )}
-                    style={{ height: `${Math.round((day.amount / MAX_TREND) * 100)}%` }}
+                    className="block w-full rounded-t-[4px]"
+                    style={{
+                      height: `${Math.round((day.amount / MAX_TREND) * 100)}%`,
+                      backgroundImage: isPeak
+                        ? 'linear-gradient(to top, var(--color-primary-active), var(--color-primary-action) 65%, var(--color-primary))'
+                        : 'linear-gradient(to top, color-mix(in srgb, var(--color-primary) 48%, transparent), color-mix(in srgb, var(--color-primary) 22%, transparent))',
+                    }}
                   />
                   <span className="block truncate text-center text-[0.5625rem] text-text-muted">
                     {day.day}
@@ -115,6 +141,12 @@ export function RevenueReport() {
   );
 }
 
+const METRIC_TONES = {
+  in: { accent: 'teal', value: 'text-heading' },
+  out: { accent: 'amber', value: 'text-text' },
+  net: { accent: 'rose', value: 'text-[var(--accent-fg)]' },
+} as const satisfies Record<string, { accent: AccentName; value: string }>;
+
 function Metric({
   label,
   value,
@@ -122,26 +154,26 @@ function Metric({
 }: {
   label: string;
   value: string;
-  tone: 'neutral' | 'minus' | 'net';
+  tone: keyof typeof METRIC_TONES;
 }) {
+  const { accent, value: valueClass } = METRIC_TONES[tone];
   return (
     <li
+      style={accentVars(accent)}
       className={cn(
-        'rounded-lg border p-3',
-        tone === 'net'
-          ? 'border-primary-border bg-primary-subtle'
-          : 'border-border bg-surface-muted/50',
+        'relative overflow-hidden rounded-lg border p-3 ps-3.5',
+        'border-[color-mix(in_srgb,var(--accent-border)_65%,var(--color-border))]',
+        tone === 'net' ? 'tile-accent' : 'bg-surface-muted/50',
       )}
     >
+      {/* Spine on the inline-start edge in the tile's hue — a 3px marker reads
+          as clearly as a fill without putting a colour behind the number. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 start-0 w-[3px] bg-[var(--accent-fg)]"
+      />
       <p className="text-[0.6875rem] text-text-muted">{label}</p>
-      <p
-        className={cn(
-          'num mt-1 text-[0.8125rem] font-bold',
-          tone === 'net' ? 'text-primary-action' : tone === 'minus' ? 'text-text' : 'text-heading',
-        )}
-      >
-        {value}
-      </p>
+      <p className={cn('num mt-1 text-[0.8125rem] font-bold', valueClass)}>{value}</p>
     </li>
   );
 }
@@ -180,16 +212,26 @@ export function StaffPayouts() {
           <tbody>
             {STAFF_PAYOUTS.map((row) => {
               const staff = staffById(row.staffId);
+              const staffColor = ACCENTS[staff?.accent ?? 'rose'].fg;
               const commission = staff?.commission ?? 0;
               const staffShare = Math.round((row.revenue * commission) / 100);
               return (
-                <tr key={row.staffId} className="border-b border-border last:border-0">
+                <tr
+                  key={row.staffId}
+                  className="border-b border-border last:border-0"
+                  /* A 4% wash of the row's stylist colour: enough to band the
+                     table by person, far too little to affect the ink on it
+                     (heading stays ≥16:1). */
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${staffColor} 4%, transparent)`,
+                  }}
+                >
                   <th scope="row" className="px-2 py-2.5 text-start">
                     <span className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
                         className="size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: staff?.accent }}
+                        style={{ backgroundColor: staffColor }}
                       />
                       <span className="text-[0.75rem] font-semibold text-heading">
                         {staff?.name}
@@ -203,7 +245,14 @@ export function StaffPayouts() {
                   <td className="num px-2 py-2.5 text-[0.75rem] text-text-muted">
                     {faPercent(commission)}
                   </td>
-                  <td className="num px-2 py-2.5 text-[0.75rem] font-bold text-primary-action">
+                  {/* The payable figure — the one number in this table anyone
+                      acts on — is printed in that stylist's own colour, so it
+                      links back to the dot at the start of the row. All three
+                      clear 4.5:1 on the row's 4% tint. */}
+                  <td
+                    className="num px-2 py-2.5 text-[0.75rem] font-bold"
+                    style={{ color: staffColor }}
+                  >
                     {faToman(staffShare)}
                   </td>
                   <td className="num px-2 py-2.5 text-[0.75rem] text-text">

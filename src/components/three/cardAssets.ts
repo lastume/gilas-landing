@@ -89,12 +89,22 @@ export function createCardTexture(
   const right = TEXTURE_WIDTH - pad;
   const scale = compact ? 1.24 : 1;
 
-  ctx.fillStyle = '#ffffff';
+  // Card stock. Not pure white: the stage's own soft tint, so the face of the
+  // card is already the right family of colour before anything is drawn on it.
+  ctx.fillStyle = stage.soft;
+  ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+
+  // A white sheen from the inline-end (left) side keeps the tint from reading
+  // as a flat swatch and gives the material somewhere for the light to fall.
+  const sheen = ctx.createLinearGradient(0, 0, TEXTURE_WIDTH * 0.75, TEXTURE_HEIGHT);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.95)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0.25)');
+  ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
 
   // Accent wash along the inline-start (right) edge, in this stage's own hue.
   const wash = ctx.createLinearGradient(TEXTURE_WIDTH, 0, TEXTURE_WIDTH * 0.3, TEXTURE_HEIGHT);
-  wash.addColorStop(0, hexToRgba(stage.color, 0.2));
+  wash.addColorStop(0, hexToRgba(stage.color, 0.22));
   wash.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
@@ -104,7 +114,13 @@ export function createCardTexture(
   // active one, so colouring only the inline-start edge left the cards behind
   // showing blank white slivers. With both edges painted, every card in the
   // stack is identifiable by hue no matter where it sits.
-  ctx.fillStyle = stage.color;
+  // Each spine is a short vertical ramp of its own hue rather than a flat bar,
+  // so the edge catches the scene's lighting the way a printed edge would.
+  const spine = ctx.createLinearGradient(0, 0, 0, TEXTURE_HEIGHT);
+  spine.addColorStop(0, stage.color);
+  spine.addColorStop(0.5, hexToRgba(stage.color, 0.82));
+  spine.addColorStop(1, stage.color);
+  ctx.fillStyle = spine;
   ctx.fillRect(TEXTURE_WIDTH - SPINE, 0, SPINE, TEXTURE_HEIGHT);
   ctx.fillRect(0, 0, SPINE, TEXTURE_HEIGHT);
 
@@ -124,11 +140,31 @@ export function createCardTexture(
   ctx.textAlign = 'center';
   ctx.fillText(faDigits, badgeCx, badgeCy + 2);
 
-  // Kicker.
+  // Kicker, on a rounded chip of the stage's soft tint — the same "label on a
+  // tinted pill" motif the DOM uses for eyebrows and status chips, so the 3D
+  // card is recognisably built from the same kit as the rest of the page.
   ctx.textAlign = 'right';
-  ctx.fillStyle = stage.color;
   ctx.font = `600 ${Math.round(24 * scale)}px Vazirmatn, sans-serif`;
-  ctx.fillText(stage.short, badgeCx - badgeR - 18, badgeCy);
+  const chipPadX = 12 * scale;
+  const chipH = 40 * scale;
+  // Leave room for the chip's own padding between it and the step badge.
+  const kickerRight = badgeCx - badgeR - 26;
+  const kickerWidth = ctx.measureText(stage.short).width;
+  roundedRect(
+    ctx,
+    kickerRight - kickerWidth - chipPadX,
+    badgeCy - chipH / 2,
+    kickerWidth + chipPadX * 2,
+    chipH,
+    chipH / 2,
+  );
+  ctx.fillStyle = stage.soft;
+  ctx.fill();
+  ctx.strokeStyle = hexToRgba(stage.color, 0.3);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = stage.color;
+  ctx.fillText(stage.short, kickerRight, badgeCy);
 
   // Title.
   ctx.fillStyle = '#1F181B';
@@ -140,7 +176,10 @@ export function createCardTexture(
   // Body. Dropped entirely on compact cards, where it would be sub-pixel; the
   // DOM panel beside the canvas always carries the full text.
   if (!compact) {
-    ctx.fillStyle = '#6F6065';
+    // `--color-text` rather than `--color-text-muted`: the card face now carries
+    // a tint and an accent wash, and the darker ink keeps the body above 6:1
+    // wherever the wash is strongest instead of grazing 4.5:1.
+    ctx.fillStyle = '#51454A';
     ctx.font = '400 25px Vazirmatn, sans-serif';
     const lines = wrap(ctx, stage.body, TEXTURE_WIDTH - pad * 2, 4);
     lines.forEach((line, i) => {
@@ -148,8 +187,13 @@ export function createCardTexture(
     });
   }
 
-  // Footer rule in the accent hue.
-  ctx.fillStyle = hexToRgba(stage.color, 0.28);
+  // Footer rule: a ramp in the accent hue that fades out toward the inline-end,
+  // so it reads as a progress mark rather than an underline.
+  const rule = ctx.createLinearGradient(TEXTURE_WIDTH - pad, 0, pad, 0);
+  rule.addColorStop(0, hexToRgba(stage.color, 0.85));
+  rule.addColorStop(0.55, hexToRgba(stage.color, 0.3));
+  rule.addColorStop(1, hexToRgba(stage.color, 0.06));
+  ctx.fillStyle = rule;
   ctx.fillRect(pad, TEXTURE_HEIGHT - pad, TEXTURE_WIDTH - pad * 2, 6);
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -157,6 +201,29 @@ export function createCardTexture(
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
+}
+
+/** Rounded-rect path builder — `roundRect` is still not safe to assume. */
+function roundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
 }
 
 function wrap(

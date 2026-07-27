@@ -33,6 +33,21 @@ export const ACCENTS: Record<AccentName, Accent> = {
   green: { fg: '#1c7a52', soft: '#e8f3ee', border: '#b6dcc9' },
 };
 
+/**
+ * The order accents are handed out in when a list has no meaningful accent of
+ * its own (the FAQ, the footer columns).
+ *
+ * Fixed rather than random, and rose-first, so the brand hue still leads and the
+ * same item always gets the same colour between renders. Only three entries:
+ * cycling all five down a long list is where "colourful" turns into "rainbow".
+ */
+export const ACCENT_CYCLE: readonly AccentName[] = ['rose', 'plum', 'teal'];
+
+/** The accent for position `index` in a list, wrapping through `ACCENT_CYCLE`. */
+export function cycleAccent(index: number): AccentName {
+  return ACCENT_CYCLE[index % ACCENT_CYCLE.length]!;
+}
+
 /** Tailwind-friendly CSS custom properties for one accent. */
 export function accentVars(name: AccentName): React.CSSProperties {
   const accent = ACCENTS[name];
@@ -41,4 +56,22 @@ export function accentVars(name: AccentName): React.CSSProperties {
     '--accent-soft': accent.soft,
     '--accent-border': accent.border,
   } as React.CSSProperties;
+}
+
+/**
+ * A radial wash in one accent, for section backgrounds.
+ *
+ * `strength` is the accent's share of the mix and stays in single digits: these
+ * sit behind body text, and anything stronger starts competing with it instead
+ * of tinting the page. Returns a `background-image` value.
+ */
+export function accentWash(
+  name: AccentName,
+  { strength = 7, size = '55% 45%', at = '50% 50%' }: {
+    strength?: number;
+    size?: string;
+    at?: string;
+  } = {},
+): string {
+  return `radial-gradient(${size} at ${at}, color-mix(in srgb, ${ACCENTS[name].fg} ${strength}%, transparent) 0%, transparent 70%)`;
 }

@@ -13,6 +13,7 @@ import {
   serviceById,
   staffById,
 } from '@/content/demo';
+import { accentVars, type AccentName } from '@/lib/accents';
 import { faMobile, faToman, normalizeIranMobile, toFa } from '@/lib/fa';
 
 /**
@@ -175,8 +176,9 @@ export function BookingWidget() {
                   aria-current={state === 'current' ? 'step' : undefined}
                   className={cn(
                     'grid size-7 shrink-0 place-items-center rounded-full text-[0.75rem] font-bold transition-colors duration-200',
-                    state === 'current' && 'bg-primary-action text-text-inverse',
-                    state === 'done' && 'bg-status-done-soft text-status-done',
+                    state === 'current' && 'bg-primary-action text-text-inverse shadow-[var(--shadow-brand)]',
+                    state === 'done' &&
+                      'border border-status-done/30 bg-status-done-soft text-status-done',
                     state === 'todo' && 'border border-border-strong text-text-muted',
                   )}
                 >
@@ -190,8 +192,17 @@ export function BookingWidget() {
                 >
                   {STEP_TITLES[n]}
                 </span>
+                {/* The connector fills in behind you: green once the step it
+                    leaves is done, plain border otherwise. Progress is visible
+                    without reading the numbers. */}
                 {index < 2 ? (
-                  <span aria-hidden="true" className="h-px min-w-3 flex-1 bg-border" />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'h-px min-w-3 flex-1 transition-colors duration-200',
+                      state === 'done' ? 'bg-status-done/45' : 'bg-border',
+                    )}
+                  />
                 ) : null}
               </li>
             );
@@ -436,22 +447,26 @@ function Choice({
   onChange,
   title,
   meta,
-  accent,
+  accent = 'rose',
 }: {
   name: string;
   checked: boolean;
   onChange: () => void;
   title: string;
   meta: string;
-  accent?: string;
+  accent?: AccentName;
 }) {
   return (
     <label
+      /* Picking a stylist selects the card in *that* stylist's colour, so the
+         choice matches the coloured blocks the same person has in the calendar
+         mockup. Service cards carry no stylist and fall back to rose. */
+      style={accentVars(accent)}
       className={cn(
         'flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border p-3 transition-colors duration-200',
         checked
-          ? 'border-primary-action bg-primary-soft'
-          : 'border-border hover:border-primary-border hover:bg-primary-subtle',
+          ? 'tile-accent border-[var(--accent-fg)]'
+          : 'tile-accent-hover border-border hover:border-[var(--accent-border)]',
       )}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
@@ -459,15 +474,10 @@ function Choice({
         aria-hidden="true"
         className={cn(
           'grid size-4 shrink-0 place-items-center rounded-full border-2 transition-colors duration-200',
-          checked ? 'border-primary-action' : 'border-border-strong',
+          checked ? 'border-[var(--accent-fg)]' : 'border-border-strong',
         )}
       >
-        {checked ? (
-          <span
-            className="block size-2 rounded-full"
-            style={{ backgroundColor: accent ?? 'var(--color-primary-action)' }}
-          />
-        ) : null}
+        {checked ? <span className="block size-2 rounded-full bg-[var(--accent-fg)]" /> : null}
       </span>
       <span className="min-w-0">
         <span className="block truncate text-[0.8125rem] font-semibold text-heading">{title}</span>

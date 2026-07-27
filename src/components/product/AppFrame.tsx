@@ -38,11 +38,25 @@ export function AppFrame({
       )}
       {...(decorative ? { 'aria-hidden': true as const } : {})}
     >
-      <div className="flex items-center gap-3 border-b border-border bg-surface-muted/70 px-3 py-2.5 sm:px-4">
+      {/* Chrome bar. The tint runs from the brand rose across to teal at the
+          inline-end, so the frame that wraps every mockup carries a little of
+          the palette instead of being a grey strip. */}
+      <div
+        className="flex items-center gap-3 border-b border-border px-3 py-2.5 sm:px-4"
+        /* `to left` starts at the inline-start (right) edge in this RTL
+           document, so the sweep runs rose → neutral → teal in reading order. */
+        style={{
+          backgroundImage:
+            'linear-gradient(to left, var(--color-accent-rose-soft) 0%, var(--color-surface-muted) 50%, var(--color-accent-teal-soft) 100%)',
+        }}
+      >
+        {/* Window buttons in three palette hues rather than one pink and two
+            greys — the smallest decorative element on the page and the one that
+            most cheaply signals "this is a real application". */}
         <span aria-hidden="true" className="flex shrink-0 gap-1.5">
-          <span className="size-2.5 rounded-full bg-primary-border" />
-          <span className="size-2.5 rounded-full bg-border-strong" />
-          <span className="size-2.5 rounded-full bg-border-strong" />
+          <span className="size-2.5 rounded-full bg-accent-rose-border" />
+          <span className="size-2.5 rounded-full bg-accent-amber-border" />
+          <span className="size-2.5 rounded-full bg-accent-green-border" />
         </span>
 
         {/* URLs are Latin and must render left-to-right even inside an RTL

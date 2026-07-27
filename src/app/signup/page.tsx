@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/layout/Logo';
 import { ButtonLink } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { accentWash } from '@/lib/accents';
 import { SignupForm } from './SignupForm';
 
 export const metadata: Metadata = {
@@ -28,6 +29,18 @@ export default function SignupPage() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(100%_60%_at_50%_0%,var(--color-primary-soft)_0%,transparent_65%)]"
+      />
+      {/* Same two-hue treatment as the landing page's sections, so arriving
+          here from a CTA does not feel like leaving the product. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          backgroundImage: [
+            accentWash('teal', { strength: 7, size: '55% 45%', at: '4% 30%' }),
+            accentWash('plum', { strength: 6, size: '50% 45%', at: '100% 70%' }),
+          ].join(', '),
+        }}
       />
 
       <header className="shell flex h-18 items-center">

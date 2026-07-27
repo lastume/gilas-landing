@@ -12,6 +12,7 @@ import {
   serviceById,
   staffById,
 } from '@/content/demo';
+import { ACCENTS, accentVars, type AccentName } from '@/lib/accents';
 import { toFa } from '@/lib/fa';
 import { StatusChip } from './StatusChip';
 
@@ -74,6 +75,7 @@ export function WeekCalendar() {
               onChange={() => setStaffFilter(s.id)}
               label={s.name}
               accent={s.accent}
+              withDot
             />
           ))}
         </fieldset>
@@ -139,6 +141,7 @@ export function WeekCalendar() {
                   .map((appointment) => {
                     const service = serviceById(appointment.serviceId);
                     const staff = staffById(appointment.staffId);
+                    const accent = ACCENTS[staff?.accent ?? 'rose'];
                     // Floor at two half-hour rows: a 30-minute service in a
                     // single 24px row leaves no space for the customer's name.
                     // Real calendars pad short events for the same reason.
@@ -150,16 +153,25 @@ export function WeekCalendar() {
                       <div
                         key={appointment.id}
                         className={cn(
-                          'col-start-1 m-0.5 overflow-hidden rounded-md border-s-[3px] bg-surface px-1.5 py-1',
+                          'col-start-1 m-0.5 overflow-hidden rounded-md border-s-[3px] px-1.5 py-1',
                           'shadow-[var(--shadow-e1)]',
                           dimmed && 'opacity-65',
                         )}
+                        /* A 6% wash of the stylist's colour behind each block,
+                           not just a spine: at this size the 3px edge alone was
+                           easy to miss, and a tinted block makes whose day is
+                           whose readable across the whole week without any
+                           extra ink. Heading text stays ≥16:1 on all three. */
                         style={{
                           gridRow: `${toRow(appointment.start)} / span ${span}`,
-                          borderInlineStartColor: staff?.accent,
+                          borderInlineStartColor: accent.fg,
+                          backgroundColor: `color-mix(in srgb, ${accent.fg} 6%, var(--color-surface))`,
                         }}
                       >
-                        <p className="num text-[0.5625rem] font-bold text-primary-action">
+                        <p
+                          className="num text-[0.5625rem] font-bold"
+                          style={{ color: accent.fg }}
+                        >
                           {toFa(appointment.start)}
                         </p>
                         <p
@@ -200,29 +212,35 @@ function FilterChip({
   checked,
   onChange,
   label,
-  accent,
+  accent = 'rose',
+  withDot = false,
 }: {
   name: string;
   checked: boolean;
   onChange: () => void;
   label: string;
-  accent?: string;
+  accent?: AccentName;
+  withDot?: boolean;
 }) {
   return (
     <label
+      /* Checked chips light up in the stylist's own colour rather than always in
+         rose, so the filter and the blocks it filters agree. The tints come from
+         the accent family rather than an ad-hoc mix, which is what guarantees
+         the label stays ≥4.58:1 on whichever hue it lands on. */
+      style={accentVars(accent)}
       className={cn(
         'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] transition-colors duration-200',
         checked
-          ? 'border-primary-action bg-primary-soft font-semibold text-primary-action'
-          : 'border-border text-text-muted hover:border-primary-border hover:bg-primary-subtle',
+          ? 'tile-accent border-[var(--accent-fg)] font-semibold text-[var(--accent-fg)]'
+          : 'tile-accent-hover border-border text-text-muted hover:border-[var(--accent-border)] hover:text-[var(--accent-fg)]',
       )}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
-      {accent ? (
+      {withDot ? (
         <span
           aria-hidden="true"
-          className="size-2 shrink-0 rounded-full"
-          style={{ backgroundColor: accent }}
+          className="size-2 shrink-0 rounded-full bg-[var(--accent-fg)]"
         />
       ) : null}
       {label}

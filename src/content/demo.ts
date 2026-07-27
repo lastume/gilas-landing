@@ -6,6 +6,8 @@
  * «داده‌های نمونه» badge so it is never mistaken for a real business.
  */
 
+import type { AccentName } from '@/lib/accents';
+
 export const SAMPLE_SALON = {
   name: 'سالن زیبایی نیلا',
   slug: 'nila',
@@ -19,16 +21,33 @@ export type Staff = {
   role: string;
   /** Commission share of each completed service, in percent. */
   commission: number;
-  /** Tailwind-safe CSS colour used for the staff chip and calendar accent. */
-  accent: string;
+  /**
+   * Which member of the shared accent family identifies this person.
+   *
+   * A name rather than a raw hex: the UI needs the matching `soft` tint and
+   * `border` as well as the foreground (tinted calendar blocks, filter chips,
+   * table row bands), and those are only guaranteed to hit their contrast
+   * ratios when they come from the family as a set. Resolve with
+   * `ACCENTS[staff.accent]`.
+   */
+  accent: AccentName;
 };
 
 /* Staff colours are drawn from the shared accent family so the calendar's
-   per-person bars match the rest of the page rather than inventing new hues. */
+   per-person bars match the rest of the page rather than inventing new hues.
+
+   Rose / plum / amber specifically. In the week calendar the colour of the bar
+   is the *only* thing identifying whose appointment a block is, so this set has
+   to survive colour-vision deficiency on its own — it is the one place on the
+   page where hue is not backed up by a label. Rose+plum+amber clears every
+   check in the palette validator (worst adjacent pair ΔE 10.3 protan / 19.0
+   normal). The previous teal in this slot sat at ΔE 4.9 against plum under
+   deuteranopia, which is indistinguishable. Teal is still used everywhere else
+   on the page, where it is always paired with a label. */
 export const STAFF: readonly Staff[] = [
-  { id: 'marzieh', name: 'مرضیه رستمی', role: 'رنگ و کراتین', commission: 45, accent: '#c82c59' },
-  { id: 'sahar', name: 'سحر کیانی', role: 'کوتاهی و براشینگ', commission: 40, accent: '#6f4a93' },
-  { id: 'elham', name: 'الهام نوری', role: 'مژه و ناخن', commission: 50, accent: '#1b7183' },
+  { id: 'marzieh', name: 'مرضیه رستمی', role: 'رنگ و کراتین', commission: 45, accent: 'rose' },
+  { id: 'sahar', name: 'سحر کیانی', role: 'کوتاهی و براشینگ', commission: 40, accent: 'plum' },
+  { id: 'elham', name: 'الهام نوری', role: 'مژه و ناخن', commission: 50, accent: 'amber' },
 ];
 
 export type Service = {
@@ -119,11 +138,18 @@ export const TODAY_SUMMARY = {
  * accent family rather than three tints of one colour — distinct hues are what
  * make a breakdown readable at a glance. Each row is also labelled with its
  * amount and percentage, so the chart never depends on colour alone.
+ *
+ * Rose → plum → green, in that order. The order is part of the choice: this set
+ * passes every check in the palette validator, while the previous
+ * rose/green/teal put green next to teal at ΔE 9.1 for normal vision and 1.5
+ * under tritanopia — two bars that were meant to be different colours and
+ * weren't. Hues are assigned per row and never re-assigned by rank, so the
+ * colours stay attached to the payment method.
  */
 export const PAYMENT_SPLIT = [
   { id: 'card', label: 'کارت‌خوان', amount: 21_600_000, color: '#c82c59' },
-  { id: 'cash', label: 'نقدی', amount: 9_450_000, color: '#1c7a52' },
-  { id: 'online', label: 'آنلاین', amount: 6_200_000, color: '#1b7183' },
+  { id: 'cash', label: 'نقدی', amount: 9_450_000, color: '#6f4a93' },
+  { id: 'online', label: 'آنلاین', amount: 6_200_000, color: '#1c7a52' },
 ] as const;
 
 /**
@@ -151,27 +177,43 @@ export const STAFF_PAYOUTS = [
   { staffId: 'elham', services: 15, revenue: 8_490_000 },
 ] as const;
 
-/** The SMS templates shown in the notifications card (Epic 6). */
+/**
+ * The SMS templates shown in the notifications card (Epic 6).
+ *
+ * Each message type carries an accent that matches what it *does*: green for
+ * the confirmation (something completed), amber for the reminder (something
+ * upcoming), rose for the manager's own alert. The kind is written out beside
+ * the tile, so the hue is reinforcement rather than the message itself.
+ */
 export const SMS_SAMPLES = [
   {
     id: 'confirm',
     kind: 'تأیید نوبت',
     to: 'مشتری',
+    accent: 'green',
     body: 'سالن زیبایی نیلا | نوبت شما برای «رنگ و مش» روز یک‌شنبه ۱۳ مرداد ساعت ۱۳:۰۰ ثبت شد.',
   },
   {
     id: 'reminder',
     kind: 'یادآوری',
     to: 'مشتری',
+    accent: 'amber',
     body: 'یادآوری: فردا ساعت ۱۳:۰۰ نوبت «رنگ و مش» در سالن زیبایی نیلا دارید.',
   },
   {
     id: 'new',
     kind: 'نوبت جدید',
     to: 'مدیر سالن',
+    accent: 'rose',
     body: 'نوبت جدید: مینا شریفی — کراتین مو — یک‌شنبه ۱۳ مرداد ۱۳:۰۰ — مرضیه رستمی.',
   },
-] as const;
+] as const satisfies readonly {
+  id: string;
+  kind: string;
+  to: string;
+  accent: AccentName;
+  body: string;
+}[];
 
 /** Booking widget: the days a customer can pick in the demo. */
 export const BOOKING_DAYS = [

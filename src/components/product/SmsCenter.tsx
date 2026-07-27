@@ -1,6 +1,7 @@
 import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import { SMS_SAMPLES } from '@/content/demo';
+import { accentVars } from '@/lib/accents';
 import { toFa } from '@/lib/fa';
 
 /**
@@ -20,7 +21,9 @@ export function SmsCenter({ className }: { className?: string }) {
     <div className={cn('flex flex-col gap-3 p-4 sm:p-5', className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[0.8125rem] font-bold text-heading">پیامک‌های سالن</p>
-        <span className="num inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 py-1 text-[0.6875rem] text-text-muted">
+        {/* The reminder window is an "upcoming" fact, so it takes the amber the
+            page uses for that everywhere else (5.0:1 on its own tint). */}
+        <span className="num inline-flex items-center gap-1.5 rounded-md border border-accent-amber-border bg-accent-amber-soft px-2 py-1 text-[0.6875rem] text-accent-amber">
           <Icon name="clock" size={12} />
           یادآوری: {toFa(REMINDER_HOURS)} ساعت قبل
         </span>
@@ -28,9 +31,13 @@ export function SmsCenter({ className }: { className?: string }) {
 
       <ul className="flex flex-col gap-2">
         {SMS_SAMPLES.map((sms) => (
-          <li key={sms.id} className="rounded-lg border border-border p-3">
+          <li
+            key={sms.id}
+            style={accentVars(sms.accent)}
+            className="rounded-lg border border-[color-mix(in_srgb,var(--accent-border)_60%,var(--color-border))] p-3"
+          >
             <div className="flex items-center gap-2">
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary-soft text-primary-action">
+              <span className="tile-accent grid size-7 shrink-0 place-items-center rounded-md border border-[var(--accent-border)] text-[var(--accent-fg)]">
                 <Icon name="message" size={14} />
               </span>
               <span className="min-w-0 flex-1">
@@ -49,9 +56,12 @@ export function SmsCenter({ className }: { className?: string }) {
                 <span className="block size-4 rounded-full bg-white shadow-sm" />
               </span>
             </div>
+            {/* The message body sits on a 6% wash of its own accent with a
+                matching spine, so the three templates are visually separable
+                while the text stays on a near-white ground (≥7.5:1). */}
             <p
               dir="rtl"
-              className="mt-2.5 rounded-lg bg-surface-muted p-2.5 text-[0.6875rem] leading-relaxed text-text"
+              className="mt-2.5 rounded-lg border-s-2 border-[var(--accent-fg)] bg-[color-mix(in_srgb,var(--accent-fg)_6%,var(--color-surface-muted))] p-2.5 text-[0.6875rem] leading-relaxed text-text"
             >
               {sms.body}
             </p>

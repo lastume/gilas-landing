@@ -137,11 +137,17 @@ function AutoFrame({ cfg }: { cfg: Cfg }) {
 function Lights() {
   return (
     <>
-      <ambientLight intensity={1.15} />
-      <directionalLight position={[3.5, 5, 6]} intensity={1.35} color="#ffffff" />
-      {/* Two brand-tinted rims so the deck belongs to the palette. */}
+      <ambientLight intensity={1.12} />
+      <directionalLight position={[3.5, 5, 6]} intensity={1.3} color="#ffffff" />
+      {/* Three tinted rims so the deck belongs to the palette: rose from the
+          inline-end, a cool teal answering it from the other side, and a warm
+          amber low fill. All three are lighter, desaturated versions of palette
+          hues — a light source has to sit well above its pigment or it just
+          stains the card faces. Point lights are per-fragment work, so the
+          third is kept at a low intensity and a short radius. */}
       <pointLight position={[-5, 1.5, 5]} intensity={26} distance={18} color="#DE3163" />
       <pointLight position={[5, -2, 4]} intensity={14} distance={16} color="#7FB6C4" />
+      <pointLight position={[0.5, -4, 3.5]} intensity={9} distance={12} color="#E0B978" />
     </>
   );
 }
