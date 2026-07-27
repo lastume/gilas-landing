@@ -1,0 +1,351 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   Gilas design system
+   --------------------------------------------------------------------------
+   Everything below is driven by the brand palette. Tailwind v4's `@theme`
+   emits these into `:root`, so the tokens are usable both as CSS variables
+   and as generated utilities (`bg-surface`, `text-heading`, `border-border`…).
+   ========================================================================== */
+
+@theme {
+  /* Brand */
+  --color-primary: #de3163;
+  --color-primary-action: #c82c59;
+  --color-primary-hover: #a6254a;
+  --color-primary-active: #851d3b;
+
+  --color-primary-soft: #fceaef;
+  --color-primary-subtle: #fdf5f7;
+  --color-primary-border: #f3b7c8;
+
+  /* Backgrounds */
+  --color-background: #fcfafb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f4f5;
+
+  /* Typography */
+  --color-heading: #1f181b;
+  --color-text: #51454a;
+  --color-text-muted: #6f6065;
+  --color-placeholder: #8b7b81;
+  --color-text-inverse: #ffffff;
+
+  /* Borders */
+  --color-border: #eee7e9;
+  --color-border-strong: #dccfd3;
+
+  /* Focus */
+  --color-focus-ring: #f3b7c8;
+
+  /* --- Derived: appointment / financial status ------------------------------
+     Hues chosen to sit next to the warm rose neutrals rather than fight them.
+     Every status is also paired with a shape or icon in the UI, so meaning is
+     never carried by colour alone. */
+  --color-status-done: #1c7a52;
+  --color-status-done-soft: #e8f3ee;
+  /* 5.0:1 on its own soft background — #9a6510 measured only 4.42:1. */
+  --color-status-pending: #8f5d0d;
+  --color-status-pending-soft: #fbf1e1;
+  --color-status-cancelled: #6f6065;
+  --color-status-cancelled-soft: #f2edee;
+  --color-status-absent: #8a5a44;
+  --color-status-absent-soft: #f6efeb;
+
+  /* --- Derived: supporting accent family ------------------------------------
+     Rose stays the brand's primary voice. These four sit beside it to give the
+     page some life — feature icons, categorical chart series, step markers,
+     3D card details — without turning it into a rainbow.
+
+     Only plum and teal are genuinely new hues; amber and green are the existing
+     status colours promoted into the shared family so the whole page draws from
+     one set. Every accent measures ≥4.5:1 on white, on the page background and
+     on its own soft tint, so any of them is safe for text. */
+  --color-accent-rose: #c82c59;
+  --color-accent-rose-soft: #fceaef;
+  --color-accent-rose-border: #f3b7c8;
+
+  --color-accent-plum: #6f4a93;
+  --color-accent-plum-soft: #f3eef8;
+  --color-accent-plum-border: #d5c2e6;
+
+  --color-accent-teal: #1b7183;
+  --color-accent-teal-soft: #e7f3f5;
+  --color-accent-teal-border: #b2d9e1;
+
+  --color-accent-amber: #8f5d0d;
+  --color-accent-amber-soft: #fbf1e1;
+  --color-accent-amber-border: #ebd5ae;
+
+  --color-accent-green: #1c7a52;
+  --color-accent-green-soft: #e8f3ee;
+  --color-accent-green-border: #b6dcc9;
+
+  /* Typography */
+  --font-sans: 'Vazirmatn', ui-sans-serif, 'Segoe UI', Tahoma, system-ui, sans-serif;
+
+  /* Radii — Soft-UI scale: refined, never pill-shaped on containers */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+
+  /* Elevation — rose-tinted so shadows read as part of the brand, not as grey
+     smudges on a warm background. */
+  --shadow-e1: 0 1px 2px rgba(31, 24, 27, 0.04), 0 1px 3px rgba(31, 24, 27, 0.03);
+  --shadow-e2: 0 2px 4px rgba(31, 24, 27, 0.04), 0 4px 10px rgba(31, 24, 27, 0.04);
+  --shadow-e3: 0 4px 8px rgba(31, 24, 27, 0.04), 0 12px 24px rgba(31, 24, 27, 0.06);
+  --shadow-e4: 0 8px 16px rgba(31, 24, 27, 0.05), 0 24px 48px rgba(31, 24, 27, 0.08);
+  --shadow-brand: 0 6px 16px rgba(200, 44, 89, 0.18), 0 2px 4px rgba(200, 44, 89, 0.12);
+
+  /* Motion — 200–300ms, `power1.out`-equivalent easing */
+  --ease-out-soft: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* Fluid type scale (clamp keeps mobile readable without a breakpoint jump) */
+  --text-display: clamp(2rem, 1.35rem + 3.1vw, 3.75rem);
+  --text-display--line-height: 1.22;
+  --text-display--letter-spacing: -0.015em;
+  --text-h2: clamp(1.5rem, 1.2rem + 1.5vw, 2.375rem);
+  --text-h2--line-height: 1.3;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: clamp(1.125rem, 1.03rem + 0.45vw, 1.375rem);
+  --text-h3--line-height: 1.45;
+  --text-lead: clamp(1rem, 0.96rem + 0.22vw, 1.1875rem);
+  --text-lead--line-height: 1.85;
+}
+
+/* --------------------------------------------------------------------------
+   Font: self-hosted so the page never depends on a third-party CDN being
+   reachable. One variable file covers weights 100–900 for Arabic + Latin.
+
+   The filename deliberately avoids the upstream `Vazirmatn[wght].woff2`
+   brackets: the preload tag percent-encodes them while CSS `url()` does not,
+   which makes the browser treat the two as different resources and download
+   the font twice.
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Variable.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF,
+    U+FE80-FEFC, U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F, U+2074,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    /* `scroll-padding` keeps anchored sections clear of the sticky header. */
+    scroll-behavior: smooth;
+    scroll-padding-block-start: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.8;
+    /* Persian text benefits from generous leading; kashida-free rendering. */
+    font-feature-settings: 'ss01';
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* Guard against any single element forcing a horizontal scrollbar. */
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--color-heading);
+    font-weight: 700;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Numerals, prices, dates and metrics: tabular so columns line up and
+     values never jitter while animating. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    letter-spacing: 0;
+  }
+
+  /* A single, high-contrast focus treatment for the whole page: a 2px ring in
+     the action colour (5.3:1 against white) plus the softer brand halo.
+     The supplied --color-focus-ring alone is only 1.7:1, too faint to be the
+     sole indicator. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary-action);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-focus-ring) 55%, transparent);
+  }
+
+  :where(button, [role='button'], a, summary, input, select, textarea):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-heading);
+  }
+
+  ::placeholder {
+    color: var(--color-placeholder);
+    opacity: 1;
+  }
+
+  /* Media never causes layout shift or overflow. */
+  img,
+  svg,
+  canvas {
+    max-width: 100%;
+  }
+
+  img,
+  canvas {
+    height: auto;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reusable primitives
+   -------------------------------------------------------------------------- */
+@layer components {
+  /* Page gutter + max width, shared by every section for a consistent rhythm. */
+  .shell {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .shell {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .shell {
+      max-width: 84rem;
+      padding-inline: 3rem;
+    }
+  }
+
+  /* Vertical section pacing: tighter on phones, airier on desktop. */
+  .section-y {
+    padding-block: clamp(3.5rem, 2.5rem + 4vw, 7rem);
+  }
+
+  .card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-e1);
+  }
+
+  /* Hairline used inside product mockups where a full card would be too heavy. */
+  .hairline {
+    border-color: color-mix(in srgb, var(--color-border) 80%, transparent);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Motion utilities
+   -------------------------------------------------------------------------- */
+@layer utilities {
+  /* Scroll reveal: a fade with a very small rise (12px) so it reads as a fade
+     rather than a slide. Content is styled visible-by-default and only hidden
+     once JS marks the document as motion-capable — no-JS and crawler views
+     always see the content. */
+  .js-motion [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    transition:
+      opacity 380ms var(--ease-out-soft),
+      transform 380ms var(--ease-out-soft);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .js-motion [data-reveal][data-visible='true'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  @keyframes gilas-float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -8px, 0);
+    }
+  }
+
+  @keyframes gilas-pulse-ring {
+    0% {
+      opacity: 0.55;
+      transform: scale(0.9);
+    }
+    70%,
+    100% {
+      opacity: 0;
+      transform: scale(1.9);
+    }
+  }
+
+  @keyframes gilas-sweep {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(var(--sweep-to, 100%));
+    }
+  }
+
+  .animate-float {
+    animation: gilas-float 6s var(--ease-out-soft) infinite;
+  }
+
+  /* Reduced motion: kill all transitions/animations and neutralise reveals. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    html {
+      scroll-behavior: auto;
+    }
+
+    .js-motion [data-reveal] {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+}
